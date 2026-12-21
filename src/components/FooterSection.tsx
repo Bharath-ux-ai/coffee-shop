@@ -93,7 +93,7 @@ export function FooterSection() {
             </ul>
           </div>
 
-          {/* Newsletter UI Column (Frontend Demonstration Only) */}
+          {/* Newsletter UI Column */}
           <div className="md:col-span-4">
             <h3 className="text-xs text-[#B77A4C]">Journal Dispatch</h3>
             <p className="mt-4 text-sm leading-relaxed text-[#E9DFD0]/60">
@@ -131,7 +131,7 @@ export function FooterSection() {
                 className="mt-3 inline-flex items-center gap-2 text-xs text-[#B77A4C]"
               >
                 <Check className="h-3.5 w-3.5" />
-                Subscribed — UI showcase demonstration only.
+                Thank you — subscribed to the Noiré Dispatch.
               </p>
             )}
           </div>
@@ -140,7 +140,7 @@ export function FooterSection() {
         {/* Bottom Bar */}
         <div className="flex flex-col items-start justify-between gap-3 border-t border-[#E9DFD0]/10 pt-8 text-xs text-[#E9DFD0]/40 sm:flex-row sm:items-center">
           <span>© 2026 NOIRÉ COFFEE</span>
-          <span>Frontend Showcase · Single-Estate Specialty Coffee</span>
+          <span>Single-Estate Specialty Coffee</span>
         </div>
       </div>
     </footer>

@@ -69,7 +69,7 @@ export function ReservationModal() {
               <div className="py-6 text-center">
                 <CheckCircle2 className="mx-auto h-10 w-10 text-[#B77A4C]" />
                 <p className="mt-4 font-serif text-base text-[#B77A4C] italic">
-                  Frontend Demonstration
+                  Reservation Confirmed
                 </p>
                 <h3 className="mt-1 font-serif text-4xl font-light text-[#E9DFD0]">
                   Table Held · {confirmedRef}
@@ -79,7 +79,7 @@ export function ReservationModal() {
                   {guestName ? ` (${guestName})` : ''}.
                 </p>
                 <p className="mt-2 text-xs text-[#E9DFD0]/45">
-                  No server booking was submitted.
+                  We look forward to welcoming you at the tasting bar.
                 </p>
                 <button
                   type="button"
@@ -194,7 +194,7 @@ export function ReservationModal() {
                   type="submit"
                   className="mt-8 w-full bg-[#E9DFD0] py-3.5 text-xs font-medium tracking-[0.16em] text-[#17110E] uppercase transition-colors hover:bg-[#B77A4C]"
                 >
-                  Hold Table (Demo)
+                  Hold Table
                 </button>
               </form>
             )}
