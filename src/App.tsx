@@ -21,8 +21,24 @@ export function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    initSmoothScroll();
-    return () => destroySmoothScroll();
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    window.scrollTo(0, 0);
+
+    const lenis = initSmoothScroll();
+    lenis?.scrollTo(0, { immediate: true });
+
+    const resetOnLoad = () => {
+      window.scrollTo(0, 0);
+      lenis?.scrollTo(0, { immediate: true });
+    };
+    window.addEventListener('load', resetOnLoad);
+
+    return () => {
+      window.removeEventListener('load', resetOnLoad);
+      destroySmoothScroll();
+    };
   }, []);
 
   useEffect(() => {
