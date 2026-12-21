@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme {
+  --color-espresso: #17110e;
+  --color-chocolate: #291b16;
+  --color-coffee: #76513b;
+  --color-cream: #e9dfd0;
+  --color-copper: #b77a4c;
+
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --bg-espresso: #17110e;
+    --bg-chocolate: #291b16;
+    --accent-coffee: #76513b;
+    --text-cream: #e9dfd0;
+    --accent-copper: #b77a4c;
+  }
+
+  html {
+    background-color: #17110e;
+    color: #e9dfd0;
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background-color: #17110e;
+    color: #e9dfd0;
+    font-weight: 300;
+    line-height: 1.7;
+    letter-spacing: 0.005em;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-editorial {
+    font-family: var(--font-serif);
+    font-weight: 300;
+  }
+
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+}
+
+/* Masked text reveal container */
+.reveal-line {
+  display: block;
+  overflow: hidden;
+}
+
+.reveal-line > span {
+  display: block;
+  will-change: transform, opacity;
+}
+
+/* Subtle organic film grain overlay */
+.film-grain {
+  background-image: radial-gradient(rgba(233, 223, 208, 0.03) 1px, transparent 0);
+  background-size: 28px 28px;
+}
+
+/* Scrollbar refinement */
+::-webkit-scrollbar {
+  width: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: #17110e;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #76513b;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b77a4c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
