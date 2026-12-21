@@ -5,8 +5,10 @@ node_modules/
 dist/
 *.tsbuildinfo
 
-# Vercel
+# Vercel & Env
 .vercel/
+.env
+.env*.local
 
 # Logs & OS files
 npm-debug.log*

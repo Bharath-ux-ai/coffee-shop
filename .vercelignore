@@ -3,3 +3,5 @@ dist
 .git
 *.tsbuildinfo
 .vercel
+.env
+.env*.local
