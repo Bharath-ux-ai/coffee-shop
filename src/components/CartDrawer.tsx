@@ -8,15 +8,15 @@ import {
   Minus,
   Plus,
   ShoppingBag,
-  Smartphone,
   Store,
   Trash2,
   X,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { sendOrderEmail } from '../utils/sendOrderEmail';
+import { openRazorpayTestCheckout } from '../utils/razorpayCheckout';
 
-type TestPaymentKind = 'card' | 'upi' | 'counter';
+type PaymentChoice = 'razorpay' | 'counter';
 
 interface ConfirmedOrder {
   orderId: string;
@@ -44,14 +44,9 @@ export function CartDrawer() {
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [pickupWindow, setPickupWindow] = useState('In 15 mins');
+  const [paymentChoice, setPaymentChoice] = useState<PaymentChoice>('razorpay');
 
-  const [paymentKind, setPaymentKind] = useState<TestPaymentKind>('card');
-  const [testCardNumber, setTestCardNumber] = useState('4242 4242 4242 4242');
-  const [testCardExpiry, setTestCardExpiry] = useState('12/28');
-  const [testCardCvv, setTestCardCvv] = useState('424');
-  const [testUpiId, setTestUpiId] = useState('guest@okaxis');
-
-  const [stage, setStage] = useState<'idle' | 'authorizing' | 'sending'>('idle');
+  const [stage, setStage] = useState<'idle' | 'paying' | 'sending'>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmedOrder | null>(null);
 
@@ -74,35 +69,23 @@ export function CartDrawer() {
       return;
     }
 
-    if (paymentKind === 'card' && testCardNumber.replace(/\s+/g, '').length < 12) {
-      setErrorMsg('Please enter a valid test card number (e.g. 4242 4242 4242 4242).');
-      return;
-    }
-    if (paymentKind === 'upi' && !testUpiId.includes('@')) {
-      setErrorMsg('Please enter a valid test UPI ID (e.g. guest@okaxis).');
-      return;
-    }
-
     setErrorMsg(null);
     const orderId = `NC-${Math.floor(1000 + Math.random() * 9000)}`;
-    const refId = `TEST-${Math.floor(100000 + Math.random() * 900000)}`;
-
     let paymentMethod = 'Pay at Counter';
     let paymentStatus = 'Pay on Pickup';
 
-    if (paymentKind === 'card') {
-      const last4 = testCardNumber.replace(/\s+/g, '').slice(-4) || '4242';
-      paymentMethod = `Test Card (•••• ${last4})`;
-      paymentStatus = `Test Approved · ${refId}`;
-    } else if (paymentKind === 'upi') {
-      paymentMethod = `Test UPI (${testUpiId.trim()})`;
-      paymentStatus = `Test Approved · ${refId}`;
-    }
-
     try {
-      if (paymentKind !== 'counter') {
-        setStage('authorizing');
-        await new Promise((resolve) => setTimeout(resolve, 650));
+      if (paymentChoice === 'razorpay') {
+        setStage('paying');
+        const { paymentId } = await openRazorpayTestCheckout({
+          orderId,
+          amountRupees: subtotal,
+          customerName: cleanName,
+          customerEmail: cleanEmail,
+          description: `Bar Order ${orderId} (${totalCount} ${totalCount === 1 ? 'item' : 'items'})`,
+        });
+        paymentMethod = 'Razorpay (Test Mode)';
+        paymentStatus = `Test Paid · ${paymentId}`;
       }
 
       setStage('sending');
@@ -128,15 +111,19 @@ export function CartDrawer() {
         paymentStatus,
         total: snapshotTotal,
       });
-      showToast(`Order ${orderId} sent to café`);
+      showToast(`Order ${orderId} confirmed`);
     } catch (err) {
-      const fallback =
-        err instanceof Error
-          ? err.message
-          : typeof err === 'object' && err !== null && 'text' in err
-            ? String((err as { text: unknown }).text)
-            : 'Unable to send order email. Please verify your EmailJS template settings and retry.';
-      setErrorMsg(fallback);
+      if (err instanceof Error && err.message === 'CANCELLED') {
+        setErrorMsg('Payment cancelled — your items are still in your bag.');
+      } else {
+        const fallback =
+          err instanceof Error
+            ? err.message
+            : typeof err === 'object' && err !== null && 'text' in err
+              ? String((err as { text: unknown }).text)
+              : 'Unable to complete order. Please try again.';
+        setErrorMsg(fallback);
+      }
     } finally {
       setStage('idle');
     }
@@ -196,7 +183,7 @@ export function CartDrawer() {
                 <div className="my-6 border-t border-b border-[#E9DFD0]/15 py-8 text-center">
                   <CheckCircle2 className="mx-auto h-9 w-9 text-[#B77A4C]" />
                   <p className="mt-4 font-serif text-base text-[#B77A4C] italic">
-                    Order Dispatched via EmailJS
+                    Order Dispatched
                   </p>
                   <h3 className="mt-1 font-serif text-3xl font-light text-[#E9DFD0]">
                     Order {confirmedOrder.orderId}
@@ -237,7 +224,7 @@ export function CartDrawer() {
                     Your bag is empty
                   </h3>
                   <p className="mt-2 max-w-xs text-sm text-[#E9DFD0]/55">
-                    Select creations from our Signature Collection or Menu to place a test order.
+                    Select creations from our Signature Collection or Menu to place an order.
                   </p>
                 </div>
               ) : (
@@ -303,7 +290,7 @@ export function CartDrawer() {
               )}
             </div>
 
-            {/* Footer Checkout + Test Payment Method */}
+            {/* Footer Checkout + Razorpay Test Mode */}
             {items.length > 0 && !confirmedOrder && (
               <form
                 onSubmit={handleCheckout}
@@ -356,96 +343,54 @@ export function CartDrawer() {
                   />
                 </div>
 
-                {/* Test Payment Method Tabs */}
+                {/* Payment Method Selector */}
                 <div className="mt-4 border-t border-[#E9DFD0]/10 pt-3.5">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] text-[#E9DFD0]/55">Payment Method</span>
                     <span className="text-[10px] tracking-[0.14em] text-[#B77A4C] uppercase">
-                      Test Mode
+                      Razorpay Test Mode
                     </span>
                   </div>
 
-                  <div className="mt-2 grid grid-cols-3 gap-2">
+                  <div className="mt-2 grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => setPaymentKind('card')}
-                      className={`inline-flex items-center justify-center gap-1.5 border py-2 text-[11px] transition-colors ${
-                        paymentKind === 'card'
+                      onClick={() => setPaymentChoice('razorpay')}
+                      className={`inline-flex items-center justify-center gap-2 border py-2.5 text-xs transition-colors ${
+                        paymentChoice === 'razorpay'
                           ? 'border-[#B77A4C] bg-[#17110E] text-[#E9DFD0]'
                           : 'border-[#E9DFD0]/15 text-[#E9DFD0]/55 hover:text-[#E9DFD0]'
                       }`}
                     >
                       <CreditCard className="h-3.5 w-3.5 text-[#B77A4C]" />
-                      <span>Test Card</span>
+                      <span>Razorpay (Test)</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => setPaymentKind('upi')}
-                      className={`inline-flex items-center justify-center gap-1.5 border py-2 text-[11px] transition-colors ${
-                        paymentKind === 'upi'
-                          ? 'border-[#B77A4C] bg-[#17110E] text-[#E9DFD0]'
-                          : 'border-[#E9DFD0]/15 text-[#E9DFD0]/55 hover:text-[#E9DFD0]'
-                      }`}
-                    >
-                      <Smartphone className="h-3.5 w-3.5 text-[#B77A4C]" />
-                      <span>Test UPI</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPaymentKind('counter')}
-                      className={`inline-flex items-center justify-center gap-1.5 border py-2 text-[11px] transition-colors ${
-                        paymentKind === 'counter'
+                      onClick={() => setPaymentChoice('counter')}
+                      className={`inline-flex items-center justify-center gap-2 border py-2.5 text-xs transition-colors ${
+                        paymentChoice === 'counter'
                           ? 'border-[#B77A4C] bg-[#17110E] text-[#E9DFD0]'
                           : 'border-[#E9DFD0]/15 text-[#E9DFD0]/55 hover:text-[#E9DFD0]'
                       }`}
                     >
                       <Store className="h-3.5 w-3.5 text-[#B77A4C]" />
-                      <span>Counter</span>
+                      <span>Pay at Bar</span>
                     </button>
                   </div>
 
-                  {paymentKind === 'card' && (
-                    <div className="mt-3 grid grid-cols-12 gap-2.5">
-                      <input
-                        type="text"
-                        value={testCardNumber}
-                        onChange={(e) => setTestCardNumber(e.target.value)}
-                        aria-label="Test card number"
-                        className="col-span-7 border-b border-[#E9DFD0]/20 bg-transparent py-1 text-xs text-[#E9DFD0] focus:border-[#B77A4C] focus:outline-none"
-                      />
-                      <input
-                        type="text"
-                        value={testCardExpiry}
-                        onChange={(e) => setTestCardExpiry(e.target.value)}
-                        aria-label="Test card expiry"
-                        className="col-span-3 border-b border-[#E9DFD0]/20 bg-transparent py-1 text-xs text-[#E9DFD0] focus:border-[#B77A4C] focus:outline-none"
-                      />
-                      <input
-                        type="text"
-                        value={testCardCvv}
-                        onChange={(e) => setTestCardCvv(e.target.value)}
-                        aria-label="Test card CVV"
-                        className="col-span-2 border-b border-[#E9DFD0]/20 bg-transparent py-1 text-xs text-[#E9DFD0] focus:border-[#B77A4C] focus:outline-none"
-                      />
-                    </div>
-                  )}
-
-                  {paymentKind === 'upi' && (
-                    <input
-                      type="text"
-                      value={testUpiId}
-                      onChange={(e) => setTestUpiId(e.target.value)}
-                      placeholder="guest@okaxis"
-                      aria-label="Test UPI ID"
-                      className="mt-3 w-full border-b border-[#E9DFD0]/20 bg-transparent py-1 text-xs text-[#E9DFD0] placeholder:text-[#E9DFD0]/30 focus:border-[#B77A4C] focus:outline-none"
-                    />
+                  {paymentChoice === 'razorpay' && (
+                    <p className="mt-2 text-[11px] text-[#E9DFD0]/50">
+                      Test UPI (<span className="text-[#E9DFD0]/80">success@razorpay</span>) or Test
+                      Card (<span className="text-[#E9DFD0]/80">4111 1111 1111 1111</span>)
+                    </p>
                   )}
                 </div>
 
                 {errorMsg && (
                   <p
                     role="alert"
-                    className="mt-3 flex items-start gap-2 text-xs text-[#E9DFD0] bg-[#17110E] border border-[#B77A4C]/50 px-3 py-2"
+                    className="mt-3 flex items-start gap-2 border border-[#B77A4C]/50 bg-[#17110E] px-3 py-2 text-xs text-[#E9DFD0]"
                   >
                     <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B77A4C]" />
                     <span>{errorMsg}</span>
@@ -464,20 +409,20 @@ export function CartDrawer() {
                   disabled={stage !== 'idle'}
                   className="mt-3.5 inline-flex w-full items-center justify-center gap-2 bg-[#E9DFD0] py-3.5 text-xs font-medium tracking-[0.16em] text-[#17110E] uppercase transition-colors hover:bg-[#B77A4C] disabled:opacity-60"
                 >
-                  {stage === 'authorizing' ? (
+                  {stage === 'paying' ? (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Authorizing Test Payment...</span>
+                      <span>Opening Razorpay Checkout...</span>
                     </>
                   ) : stage === 'sending' ? (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       <span>Sending Order Email...</span>
                     </>
-                  ) : paymentKind === 'counter' ? (
+                  ) : paymentChoice === 'counter' ? (
                     <span>Place Order · Pay at Bar</span>
                   ) : (
-                    <span>Pay (Test Mode) &amp; Place Order</span>
+                    <span>Pay ₹{Math.round(subtotal)} via Razorpay</span>
                   )}
                 </button>
               </form>
